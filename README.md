@@ -1,2 +1,44 @@
 # monitoring-dz03
 Домашнее задание к занятию 15 «Система сбора логов Elastic Stack»
+
+Создадим структуру и поднимем контейнеры:
+![alt text](image.png)
+
+![alt text](image-1.png)
+![alt text](image-2.png)
+
+Проверяем логи и фиксируем через 5 минут статус контейнеров:
+![alt text](image-3.png)
+
+Траблшутинг:
+![alt text](image-4.png)
+
+Проверяем что filebeat отправляет логи
+![alt text](image-5.png)
+
+Проверили что Logstash получает от Filebeat события и индексирует в Elasticsearch.
+![alt text](image-6.png)
+
+Проверка документов с хоста в Elastic Search
+![alt text](image-7.png)
+
+Проверка доступности kibana
+![alt text](image-8.png)
+
+![alt text](image-9.png)
+
+Пять контейнеров, зафиксировано через 5 минут
+![alt text](image-10.png)
+
+Настройка Кибана, чтобы увидет логи
+![alt text](image-11.png)
+![alt text](image-12.png)
+![alt text](image-13.png)
+![alt text](image-14.png)
+
+Логи увиделись в очереди
+![alt text](image-15.png)
+
+Состояние red индекс не сбрасывается, пробую перезапустить
+![alt text](image-16.png)
+
