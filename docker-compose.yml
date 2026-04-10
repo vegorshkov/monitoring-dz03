@@ -1,22 +1,57 @@
 services:
-
   es-hot:
     image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
     container_name: es-hot
     environment:
       - node.name=es-hot
-      - cluster.name=es-cluster
-      - discovery.type=single-node
-      - ES_JAVA_OPTS=-Xms1g -Xmx1g
+      - cluster.name=es-docker-cluster
+      - discovery.seed_hosts=es-hot,es-warm
+      - cluster.initial_master_nodes=es-hot,es-warm
+      - node.roles=master,data_content,data_hot
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - http.host=0.0.0.0
       - xpack.security.enabled=false
-    ports:
-      - "9200:9200"
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
     volumes:
       - esdata-hot:/usr/share/elasticsearch/data
+    ports:
+      - "9200:9200"
+    networks:
+      - elastic
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9200"]
       interval: 10s
       retries: 5
+
+  es-warm:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.11.0
+    container_name: es-warm
+    environment:
+      - node.name=es-warm
+      - cluster.name=es-docker-cluster
+      - discovery.seed_hosts=es-hot,es-warm
+      - cluster.initial_master_nodes=es-hot,es-warm
+      - node.roles=master,data_warm
+      - ES_JAVA_OPTS=-Xms512m -Xmx512m
+      - http.host=0.0.0.0
+      - xpack.security.enabled=false
+    ulimits:
+      memlock:
+        soft: -1
+        hard: -1
+      nofile:
+        soft: 65536
+        hard: 65536
+    volumes:
+      - esdata-warm:/usr/share/elasticsearch/data
+    networks:
+      - elastic
 
   logstash:
     image: docker.elastic.co/logstash/logstash:8.11.0
@@ -30,19 +65,23 @@ services:
     volumes:
       - ./logstash/pipeline:/usr/share/logstash/pipeline
       - ./logstash/logstash.yml:/usr/share/logstash/config/logstash.yml
+    networks:
+      - elastic
 
   filebeat:
     image: docker.elastic.co/beats/filebeat:8.11.0
     container_name: filebeat
     depends_on:
       - logstash
-    user: root  # важно для чтения системных логов и Docker логов
-    privileged: true  # нужен для доступа к /var/lib/docker/containers
+    user: root
+    privileged: true
     volumes:
       - ./filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - /var/log:/var/log:ro
+    networks:
+      - elastic
 
   kibana:
     image: docker.elastic.co/kibana/kibana:8.11.0
@@ -61,5 +100,13 @@ services:
       XPACK_CLOUD_SECURITY_POSTURE_ENABLED: "false"
       XPACK_CLOUD_DEFEND_ENABLED: "false"
       TELEMETRY_ENABLED: "false"
+    networks:
+      - elastic
+
 volumes:
   esdata-hot:
+  esdata-warm:
+
+networks:
+  elastic:
+    driver: bridge
